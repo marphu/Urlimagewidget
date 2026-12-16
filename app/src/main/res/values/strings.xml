@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Widget Image</string>
+    <string name="widget_image_desc">Изображение виджета</string>
+    <string name="preview_desc">Предпросмотр изображения</string>
+
+    <string name="label_url">URL изображения</string>
+    <string name="hint_url">https://example.com/image.jpg</string>
+
+    <string name="label_scale">Режим отображения</string>
+    <string name="scale_crop">Обрезка (Crop) — заполнить, обрезать края</string>
+    <string name="scale_fit">Вписать (Fit) — сохранить пропорции, фон по краям</string>
+    <string name="scale_stretch">Растянуть (Stretch) — исказить пропорции</string>
+
+    <string name="label_color">Цвет фона (HEX, например #FF000000 или FF0000)</string>
+    <string name="hint_color">#FF000000</string>
+
+    <string name="button_save">Сохранить и обновить виджет</string>
+</resources>
