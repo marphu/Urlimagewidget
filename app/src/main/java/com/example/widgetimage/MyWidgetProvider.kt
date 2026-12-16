@@ -53,7 +53,7 @@ class MyWidgetProvider : AppWidgetProvider() {
             )
 
             val request = Glide.with(context.applicationContext)
-                .asDrawable()
+                .asBitmap()
                 .load(url)
 
             // Применяем нужную трансформацию
