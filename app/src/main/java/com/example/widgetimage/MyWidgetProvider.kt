@@ -1,9 +1,11 @@
 package com.example.widgetimage
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.widget.RemoteViews
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -43,6 +45,18 @@ class MyWidgetProvider : AppWidgetProvider() {
 
             val url = WidgetSettings.getUrl(context)
             val scaleType = WidgetSettings.getScaleType(context)
+
+            // --- НАЧАЛО: Обработчик клика для открытия настроек ---
+            val intent = Intent(context, SettingsActivity::class.java)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
+            // --- КОНЕЦ ---
 
             // AppWidgetTarget сам обновит RemoteViews после загрузки картинки
             val target = AppWidgetTarget(

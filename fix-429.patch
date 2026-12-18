@@ -1,0 +1,40 @@
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index 1111111..2222222 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -1,18 +1,22 @@
+ pluginManagement {
+     repositories {
+         google()
+-        mavenCentral()
++        // Зеркало Maven Central от Google — обходит лимиты 429 в GitHub Actions
++        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+         gradlePluginPortal()
+     }
+ }
+ 
+ dependencyResolutionManagement {
+     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+     repositories {
+         google()
+-        mavenCentral()
++        // Зеркало Maven Central от Google
++        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+     }
+ }
+ 
+ rootProject.name = "WidgetImage"
+ include(":app")
+diff --git a/gradle.properties b/gradle.properties
+index 3333333..4444444 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -1,4 +1,8 @@
+ org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+ android.useAndroidX=true
+ android.nonTransitiveRClass=true
+ kotlin.code.style=official
++
++# Устойчивость к кратковременным сетевым сбоям и 429
++systemProp.org.gradle.internal.http.connectionTimeout=120000
++systemProp.org.gradle.internal.http.socketTimeout=120000
