@@ -11,8 +11,8 @@ android {
         applicationId = "ru.zhjwrbq.widgetimage"
         minSdk = 24
         targetSdk = 34
-        versionCode = 14
-        versionName = "1.0.13"
+        versionCode = 16
+        versionName = "1.0.15"
     }
 
     signingConfigs {

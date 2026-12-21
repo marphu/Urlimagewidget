@@ -83,33 +83,58 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="@string/label_scale"
+            android:text="Обрезка исходной картинки, пикселей (0 — без обрезки)"
             android:textStyle="bold" />
 
-        <RadioGroup
-            android:id="@+id/scale_group"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
 
-            <RadioButton
-                android:id="@+id/radio_crop"
-                android:layout_width="match_parent"
+            <EditText
+                android:id="@+id/crop_top_input"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/scale_crop" />
+                android:layout_weight="1"
+                android:inputType="number"
+                android:hint="Сверху"
+                android:autofillHints="" />
 
-            <RadioButton
-                android:id="@+id/radio_fit"
-                android:layout_width="match_parent"
+            <EditText
+                android:id="@+id/crop_bottom_input"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/scale_fit" />
+                android:layout_weight="1"
+                android:inputType="number"
+                android:hint="Снизу"
+                android:autofillHints="" />
 
-            <RadioButton
-                android:id="@+id/radio_stretch"
-                android:layout_width="match_parent"
+            <EditText
+                android:id="@+id/crop_left_input"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="@string/scale_stretch" />
-        </RadioGroup>
+                android:layout_weight="1"
+                android:inputType="number"
+                android:hint="Слева"
+                android:autofillHints="" />
+
+            <EditText
+                android:id="@+id/crop_right_input"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:inputType="number"
+                android:hint="Справа"
+                android:autofillHints="" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/size_display"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Размер поля картинки: —" />
 
         <TextView
             android:layout_width="match_parent"
@@ -136,7 +161,7 @@
                 android:id="@+id/preview_image"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:scaleType="fitXY"
+                android:scaleType="fitCenter"
                 android:contentDescription="@string/preview_desc" />
         </FrameLayout>
 

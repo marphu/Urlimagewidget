@@ -13,16 +13,22 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.RadioGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.bumptech.glide.Glide
+import kotlin.math.roundToInt
 
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var urlInput: EditText
-    private lateinit var scaleGroup: RadioGroup
+    private lateinit var cropTopInput: EditText
+    private lateinit var cropBottomInput: EditText
+    private lateinit var cropLeftInput: EditText
+    private lateinit var cropRightInput: EditText
     private lateinit var intervalGroup: RadioGroup
     private lateinit var colorInput: EditText
+    private lateinit var sizeDisplay: TextView
     private lateinit var preview: ImageView
     private lateinit var previewContainer: FrameLayout
 
@@ -50,30 +56,42 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         urlInput = findViewById(R.id.url_input)
-        scaleGroup = findViewById(R.id.scale_group)
+        cropTopInput = findViewById(R.id.crop_top_input)
+        cropBottomInput = findViewById(R.id.crop_bottom_input)
+        cropLeftInput = findViewById(R.id.crop_left_input)
+        cropRightInput = findViewById(R.id.crop_right_input)
         intervalGroup = findViewById(R.id.interval_group)
         colorInput = findViewById(R.id.color_input)
+        sizeDisplay = findViewById(R.id.size_display)
         preview = findViewById(R.id.preview_image)
         previewContainer = findViewById(R.id.preview_container)
 
         // Загружаем текущие настройки в UI
         urlInput.setText(WidgetSettings.getUrl(this))
         colorInput.setText(formatColor(WidgetSettings.getBackgroundColor(this)))
-        when (WidgetSettings.getScaleType(this)) {
-            WidgetSettings.SCALE_FIT -> scaleGroup.check(R.id.radio_fit)
-            WidgetSettings.SCALE_STRETCH -> scaleGroup.check(R.id.radio_stretch)
-            else -> scaleGroup.check(R.id.radio_crop)
-        }
+        val savedCrop = WidgetSettings.getCropValues(this)
+        cropTopInput.setText(savedCrop.top.toString())
+        cropBottomInput.setText(savedCrop.bottom.toString())
+        cropLeftInput.setText(savedCrop.left.toString())
+        cropRightInput.setText(savedCrop.right.toString())
         intervalGroup.check(idForInterval(WidgetSettings.getUpdateIntervalMinutes(this)))
 
         // Автообновление превью при любом изменении (с небольшой задержкой)
         urlInput.addTextChangedListener(simpleWatcher { schedulePreview() })
         colorInput.addTextChangedListener(simpleWatcher { schedulePreview() })
-        scaleGroup.setOnCheckedChangeListener { _, _ -> schedulePreview() }
+        listOf(cropTopInput, cropBottomInput, cropLeftInput, cropRightInput)
+            .forEach { it.addTextChangedListener(simpleWatcher { schedulePreview() }) }
 
         findViewById<Button>(R.id.save_button).setOnClickListener { saveAndApply() }
 
+        updateSizeDisplay()
         schedulePreview()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Размер виджета мог измениться, пока настройки были закрыты
+        updateSizeDisplay()
     }
 
     private fun idForInterval(minutes: Long): Int =
@@ -105,6 +123,31 @@ class SettingsActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = after()
         }
 
+    private fun EditText.cropValue(): Int =
+        text.toString().trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
+
+    private fun currentCrop(): CropValues = CropValues(
+        top = cropTopInput.cropValue(),
+        bottom = cropBottomInput.cropValue(),
+        left = cropLeftInput.cropValue(),
+        right = cropRightInput.cropValue()
+    )
+
+    /** Показывает текущий размер поля картинки виджета (px и dp). */
+    private fun updateSizeDisplay() {
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            sizeDisplay.text = "Размер поля картинки: неизвестен (откройте настройки через виджет)"
+            return
+        }
+        val awm = AppWidgetManager.getInstance(this)
+        val (w, h) = MyWidgetProvider.widgetFrameSizePx(this, awm, appWidgetId)
+        val density = resources.displayMetrics.density
+        sizeDisplay.text = String.format(
+            "Размер поля картинки: %d×%d px (%d×%d dp)",
+            w, h, (w / density).roundToInt(), (h / density).roundToInt()
+        )
+    }
+
     private fun schedulePreview() {
         previewHandler.removeCallbacks(previewRunnable)
         previewHandler.postDelayed(previewRunnable, 800)
@@ -114,19 +157,25 @@ class SettingsActivity : AppCompatActivity() {
         val url = urlInput.text.toString().trim()
         if (url.isEmpty()) return
 
+        val frameW = preview.width
+        val frameH = preview.height
+        if (frameW <= 0 || frameH <= 0) {
+            // preview ещё не разметлен — повторим после следующего прохода layout
+            preview.post { updatePreview() }
+            return
+        }
+
         val bgColor = parseColor(colorInput.text.toString())
         previewContainer.setBackgroundColor(bgColor)
         preview.setBackgroundColor(bgColor)
 
-        val request = Glide.with(this)
+        // Превью прогоняем через тот же конвейер, что и виджет:
+        // обрезка -> вписать с фоном -> растянуть до размера поля превью
+        Glide.with(this)
+            .asBitmap()
             .load(url)
-
-        when (scaleGroup.checkedRadioButtonId) {
-            R.id.radio_fit -> request.fitCenter()
-            R.id.radio_stretch -> request.dontTransform()
-            else -> request.centerCrop()
-        }
-        request.into(preview)
+            .transform(ImageProcessor.transformation(currentCrop(), frameW, frameH, bgColor))
+            .into(preview)
     }
 
     private fun saveAndApply() {
@@ -138,14 +187,7 @@ class SettingsActivity : AppCompatActivity() {
 
         WidgetSettings.setUrl(this, url)
         WidgetSettings.setBackgroundColor(this, parseColor(colorInput.text.toString()))
-        WidgetSettings.setScaleType(
-            this,
-            when (scaleGroup.checkedRadioButtonId) {
-                R.id.radio_fit -> WidgetSettings.SCALE_FIT
-                R.id.radio_stretch -> WidgetSettings.SCALE_STRETCH
-                else -> WidgetSettings.SCALE_CROP
-            }
-        )
+        WidgetSettings.setCropValues(this, currentCrop())
         WidgetSettings.setUpdateIntervalMinutes(this, getSelectedIntervalMinutes())
 
         MyWidgetProvider.refreshAllWidgets(this)

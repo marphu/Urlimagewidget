@@ -12,6 +12,10 @@ object WidgetSettings {
     private const val KEY_SCALE_TYPE = "scale_type"
     private const val KEY_BG_COLOR = "bg_color"
     private const val KEY_UPDATE_INTERVAL = "update_interval_minutes"
+    private const val KEY_CROP_TOP = "crop_top"
+    private const val KEY_CROP_BOTTOM = "crop_bottom"
+    private const val KEY_CROP_LEFT = "crop_left"
+    private const val KEY_CROP_RIGHT = "crop_right"
 
     const val DEFAULT_URL = "https://picsum.photos/600"
     const val SCALE_CROP = "CROP"
@@ -39,6 +43,23 @@ object WidgetSettings {
 
     fun setScaleType(context: Context, type: String) {
         prefs(context).edit().putString(KEY_SCALE_TYPE, type).apply()
+    }
+
+    fun getCropValues(context: Context): CropValues =
+        CropValues(
+            top = prefs(context).getInt(KEY_CROP_TOP, 0),
+            bottom = prefs(context).getInt(KEY_CROP_BOTTOM, 0),
+            left = prefs(context).getInt(KEY_CROP_LEFT, 0),
+            right = prefs(context).getInt(KEY_CROP_RIGHT, 0)
+        )
+
+    fun setCropValues(context: Context, crop: CropValues) {
+        prefs(context).edit()
+            .putInt(KEY_CROP_TOP, crop.top.coerceAtLeast(0))
+            .putInt(KEY_CROP_BOTTOM, crop.bottom.coerceAtLeast(0))
+            .putInt(KEY_CROP_LEFT, crop.left.coerceAtLeast(0))
+            .putInt(KEY_CROP_RIGHT, crop.right.coerceAtLeast(0))
+            .apply()
     }
 
     fun getBackgroundColor(context: Context): Int =
