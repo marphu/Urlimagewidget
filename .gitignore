@@ -10,3 +10,4 @@
 local.properties
 /scripts/**
 *.patch
+!app/widget-debug.keystore

@@ -11,13 +11,26 @@ android {
         applicationId = "com.example.widgetimage"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.0.10"
+        versionCode = 13
+        versionName = "1.0.12"
+    }
+
+    signingConfigs {
+        create("shared") {
+            storeFile = file("widget-debug.keystore")
+            storePassword = "android"
+            keyAlias = "widgetdebug"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("shared")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("shared")
         }
     }
 
