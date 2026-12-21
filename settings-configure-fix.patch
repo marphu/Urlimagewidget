@@ -1,0 +1,51 @@
+diff --git a/app/src/main/java/com/example/widgetimage/SettingsActivity.kt b/app/src/main/java/com/example/widgetimage/SettingsActivity.kt
+--- a/app/src/main/java/com/example/widgetimage/SettingsActivity.kt
++++ b/app/src/main/java/com/example/widgetimage/SettingsActivity.kt
+@@ -1,5 +1,6 @@
+ package com.example.widgetimage
+ 
++import android.appwidget.AppWidgetManager
+ import android.graphics.Color
+ import android.os.Bundle
+ import android.os.Handler
+@@ -25,6 +26,9 @@
+     private lateinit var previewContainer: FrameLayout
+ 
++    private var appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
++    private var isConfigure: Boolean = false
++
+     private val previewHandler = Handler(Looper.getMainLooper())
+     private val previewRunnable = Runnable { updatePreview() }
+ 
+@@ -32,6 +36,17 @@
+ 
+         setContentView(R.layout.activity_settings)
+ 
++        // Определяем, запущены ли мы как configure-activity (при добавлении виджета)
++        intent?.let {
++            appWidgetId = it.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
++            isConfigure = appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
++        }
++        // По умолчанию — CANCELED. Виджет добавится только если нажать «Сохранить»
++        if (isConfigure) {
++            setResult(RESULT_CANCELED)
++        }
++
+         urlInput = findViewById(R.id.url_input)
+         scaleGroup = findViewById(R.id.scale_group)
+         colorInput = findViewById(R.id.color_input)
+@@ -89,6 +104,13 @@
+         MyWidgetProvider.refreshAllWidgets(this)
+         MyWidgetProvider.schedulePeriodicUpdate(this)
+ 
++        // Возвращаем RESULT_OK, чтобы система добавила виджет (в режиме configure)
++        if (isConfigure) {
++            val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
++            setResult(RESULT_OK, resultValue)
++        }
++
+         Toast.makeText(this, "Сохранено, виджет обновляется", Toast.LENGTH_SHORT).show()
++        finish()
+     }
+ 
+     private fun formatColor(color: Int): String =
