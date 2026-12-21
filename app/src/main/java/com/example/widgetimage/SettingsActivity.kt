@@ -1,5 +1,7 @@
 package com.example.widgetimage
 
+import android.appwidget.AppWidgetManager
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -23,12 +25,28 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var preview: ImageView
     private lateinit var previewContainer: FrameLayout
 
+    private var appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var isConfigure: Boolean = false
+
     private val previewHandler = Handler(Looper.getMainLooper())
     private val previewRunnable = Runnable { updatePreview() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+
+        // Определяем, запущены ли мы как configure-activity (при добавлении виджета)
+        intent?.let {
+            appWidgetId = it.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID
+            )
+            isConfigure = appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
+        }
+        // По умолчанию — CANCELED. Виджет добавится только если нажать «Сохранить»
+        if (isConfigure) {
+            setResult(RESULT_CANCELED)
+        }
 
         urlInput = findViewById(R.id.url_input)
         scaleGroup = findViewById(R.id.scale_group)
@@ -107,7 +125,17 @@ class SettingsActivity : AppCompatActivity() {
         MyWidgetProvider.refreshAllWidgets(this)
         MyWidgetProvider.schedulePeriodicUpdate(this)
 
+        // Возвращаем RESULT_OK, чтобы система добавила виджет (в режиме configure)
+        if (isConfigure) {
+            val resultValue = Intent().putExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                appWidgetId
+            )
+            setResult(RESULT_OK, resultValue)
+        }
+
         Toast.makeText(this, "Сохранено, виджет обновляется", Toast.LENGTH_SHORT).show()
+        finish()
     }
 
     private fun formatColor(color: Int): String =
