@@ -16,4 +16,13 @@
     <string name="hint_color">#FF000000</string>
 
     <string name="button_save">Сохранить и обновить виджет</string>
+
+    <string name="label_interval">Период обновления</string>
+    <string name="interval_15">Каждые 15 минут</string>
+    <string name="interval_30">Каждые 30 минут</string>
+    <string name="interval_60">Каждый час</string>
+    <string name="interval_180">Каждые 3 часа</string>
+    <string name="interval_360">Каждые 6 часов</string>
+    <string name="interval_720">Каждые 12 часов</string>
+    <string name="interval_1440">Раз в сутки</string>
 </resources>

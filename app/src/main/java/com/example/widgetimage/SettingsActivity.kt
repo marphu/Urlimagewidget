@@ -21,6 +21,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var urlInput: EditText
     private lateinit var scaleGroup: RadioGroup
+    private lateinit var intervalGroup: RadioGroup
     private lateinit var colorInput: EditText
     private lateinit var preview: ImageView
     private lateinit var previewContainer: FrameLayout
@@ -50,6 +51,7 @@ class SettingsActivity : AppCompatActivity() {
 
         urlInput = findViewById(R.id.url_input)
         scaleGroup = findViewById(R.id.scale_group)
+        intervalGroup = findViewById(R.id.interval_group)
         colorInput = findViewById(R.id.color_input)
         preview = findViewById(R.id.preview_image)
         previewContainer = findViewById(R.id.preview_container)
@@ -62,6 +64,7 @@ class SettingsActivity : AppCompatActivity() {
             WidgetSettings.SCALE_STRETCH -> scaleGroup.check(R.id.radio_stretch)
             else -> scaleGroup.check(R.id.radio_crop)
         }
+        intervalGroup.check(idForInterval(WidgetSettings.getUpdateIntervalMinutes(this)))
 
         // Автообновление превью при любом изменении (с небольшой задержкой)
         urlInput.addTextChangedListener(simpleWatcher { schedulePreview() })
@@ -72,6 +75,28 @@ class SettingsActivity : AppCompatActivity() {
 
         schedulePreview()
     }
+
+    private fun idForInterval(minutes: Long): Int =
+        when (minutes) {
+            15L -> R.id.interval_15
+            30L -> R.id.interval_30
+            60L -> R.id.interval_60
+            180L -> R.id.interval_180
+            360L -> R.id.interval_360
+            720L -> R.id.interval_720
+            else -> R.id.interval_1440
+        }
+
+    private fun getSelectedIntervalMinutes(): Long =
+        when (intervalGroup.checkedRadioButtonId) {
+            R.id.interval_15 -> 15L
+            R.id.interval_30 -> 30L
+            R.id.interval_60 -> 60L
+            R.id.interval_180 -> 180L
+            R.id.interval_360 -> 360L
+            R.id.interval_720 -> 720L
+            else -> 1440L
+        }
 
     private fun simpleWatcher(after: () -> Unit): TextWatcher =
         object : TextWatcher {
@@ -121,6 +146,7 @@ class SettingsActivity : AppCompatActivity() {
                 else -> WidgetSettings.SCALE_CROP
             }
         )
+        WidgetSettings.setUpdateIntervalMinutes(this, getSelectedIntervalMinutes())
 
         MyWidgetProvider.refreshAllWidgets(this)
         MyWidgetProvider.schedulePeriodicUpdate(this)

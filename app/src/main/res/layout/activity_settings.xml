@@ -27,6 +27,62 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:text="@string/label_interval"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/interval_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/interval_15"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/interval_15" />
+
+            <RadioButton
+                android:id="@+id/interval_30"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/interval_30" />
+
+            <RadioButton
+                android:id="@+id/interval_60"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/interval_60" />
+
+            <RadioButton
+                android:id="@+id/interval_180"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/interval_180" />
+
+            <RadioButton
+                android:id="@+id/interval_360"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/interval_360" />
+
+            <RadioButton
+                android:id="@+id/interval_720"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/interval_720" />
+
+            <RadioButton
+                android:id="@+id/interval_1440"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/interval_1440" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="@string/label_scale"
             android:textStyle="bold" />
 

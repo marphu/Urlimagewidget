@@ -85,15 +85,17 @@ class MyWidgetProvider : AppWidgetProvider() {
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
 
+            val intervalMinutes = WidgetSettings.getUpdateIntervalMinutes(context)
+
             val request = PeriodicWorkRequestBuilder<WidgetUpdateWorker>(
-                15, TimeUnit.MINUTES
+                intervalMinutes, TimeUnit.MINUTES
             )
                 .setConstraints(constraints)
                 .build()
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 "widget_image_update",
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.REPLACE, // REPLACE, а не KEEP: иначе новая периодичность не применится
                 request
             )
         }

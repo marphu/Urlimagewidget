@@ -11,6 +11,7 @@ object WidgetSettings {
     private const val KEY_URL = "url"
     private const val KEY_SCALE_TYPE = "scale_type"
     private const val KEY_BG_COLOR = "bg_color"
+    private const val KEY_UPDATE_INTERVAL = "update_interval_minutes"
 
     const val DEFAULT_URL = "https://picsum.photos/600"
     const val SCALE_CROP = "CROP"
@@ -18,6 +19,10 @@ object WidgetSettings {
     const val SCALE_STRETCH = "STRETCH"
     const val DEFAULT_SCALE_TYPE = SCALE_CROP
     const val DEFAULT_BG_COLOR = 0xFF000000.toInt() // чёрный
+
+    const val DEFAULT_UPDATE_INTERVAL_MINUTES = 15L
+    // Минимальный интервал для PeriodicWorkRequest — 15 минут, это ограничение WorkManager
+    const val MIN_UPDATE_INTERVAL_MINUTES = 15L
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -41,5 +46,14 @@ object WidgetSettings {
 
     fun setBackgroundColor(context: Context, color: Int) {
         prefs(context).edit().putInt(KEY_BG_COLOR, color).apply()
+    }
+
+    fun getUpdateIntervalMinutes(context: Context): Long =
+        prefs(context).getLong(KEY_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
+
+    fun setUpdateIntervalMinutes(context: Context, minutes: Long) {
+        prefs(context).edit()
+            .putLong(KEY_UPDATE_INTERVAL, minutes.coerceAtLeast(MIN_UPDATE_INTERVAL_MINUTES))
+            .apply()
     }
 }
