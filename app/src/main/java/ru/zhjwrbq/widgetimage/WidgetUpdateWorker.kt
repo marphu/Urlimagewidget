@@ -1,4 +1,4 @@
-package com.example.widgetimage
+package ru.zhjwrbq.widgetimage
 
 import android.content.Context
 import androidx.work.Worker

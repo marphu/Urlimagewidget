@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.example.widgetimage"
+    namespace = "ru.zhjwrbq.widgetimage"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.widgetimage"
+        applicationId = "ru.zhjwrbq.widgetimage"
         minSdk = 24
         targetSdk = 34
-        versionCode = 13
-        versionName = "1.0.12"
+        versionCode = 14
+        versionName = "1.0.13"
     }
 
     signingConfigs {
