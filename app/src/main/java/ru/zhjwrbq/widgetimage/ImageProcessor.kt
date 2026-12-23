@@ -56,7 +56,7 @@ object ImageProcessor {
             c.drawBitmap(cropped, null, RectF(0f, 0f, fw.toFloat(), fh.toFloat()), paint)
         } else {
             // --- 2. Вписать в рамку с сохранением пропорций, фон вокруг ---
-            val scale = min(fw.toFloat() / w, fh.toFloat() / h)
+            val scale = minOf(fw.toFloat() / w, fh.toFloat() / h)
             val dw = (w * scale).toInt().coerceAtLeast(1)
             val dh = (h * scale).toInt().coerceAtLeast(1)
             c.drawBitmap(cropped, (fw - dw) / 2f, (fh - dh) / 2f, paint)
