@@ -5,5 +5,6 @@
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_layout"
     android:configure="ru.zhjwrbq.widgetimage.SettingsActivity"
+    android:widgetFeatures="reconfigurable"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen" />
