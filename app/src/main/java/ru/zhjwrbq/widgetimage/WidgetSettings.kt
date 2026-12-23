@@ -9,20 +9,24 @@ object WidgetSettings {
 
     private const val PREFS_NAME = "widget_image_prefs"
     private const val KEY_URL = "url"
-    private const val KEY_SCALE_TYPE = "scale_type"
     private const val KEY_BG_COLOR = "bg_color"
     private const val KEY_UPDATE_INTERVAL = "update_interval_minutes"
     private const val KEY_CROP_TOP = "crop_top"
     private const val KEY_CROP_BOTTOM = "crop_bottom"
     private const val KEY_CROP_LEFT = "crop_left"
     private const val KEY_CROP_RIGHT = "crop_right"
+    private const val KEY_STRETCH = "stretch"
+    private const val KEY_WIDGET_W_PX = "widget_width_px"
+    private const val KEY_WIDGET_H_PX = "widget_height_px"
+    private const val KEY_FRAME_W_PX = "frame_width_px"
+    private const val KEY_FRAME_H_PX = "frame_height_px"
 
     const val DEFAULT_URL = "https://picsum.photos/600"
-    const val SCALE_CROP = "CROP"
-    const val SCALE_FIT = "FIT"
-    const val SCALE_STRETCH = "STRETCH"
-    const val DEFAULT_SCALE_TYPE = SCALE_CROP
     const val DEFAULT_BG_COLOR = 0xFF000000.toInt() // чёрный
+    const val DEFAULT_STRETCH = true
+
+    // Резерв под margins, которые лончер накладывает на виджет (на каждую сторону, dp)
+    const val WIDGET_MARGIN_DP = 4
 
     const val DEFAULT_UPDATE_INTERVAL_MINUTES = 15L
     // Минимальный интервал для PeriodicWorkRequest — 15 минут, это ограничение WorkManager
@@ -38,30 +42,6 @@ object WidgetSettings {
         prefs(context).edit().putString(KEY_URL, url).apply()
     }
 
-    fun getScaleType(context: Context): String =
-        prefs(context).getString(KEY_SCALE_TYPE, DEFAULT_SCALE_TYPE) ?: DEFAULT_SCALE_TYPE
-
-    fun setScaleType(context: Context, type: String) {
-        prefs(context).edit().putString(KEY_SCALE_TYPE, type).apply()
-    }
-
-    fun getCropValues(context: Context): CropValues =
-        CropValues(
-            top = prefs(context).getInt(KEY_CROP_TOP, 0),
-            bottom = prefs(context).getInt(KEY_CROP_BOTTOM, 0),
-            left = prefs(context).getInt(KEY_CROP_LEFT, 0),
-            right = prefs(context).getInt(KEY_CROP_RIGHT, 0)
-        )
-
-    fun setCropValues(context: Context, crop: CropValues) {
-        prefs(context).edit()
-            .putInt(KEY_CROP_TOP, crop.top.coerceAtLeast(0))
-            .putInt(KEY_CROP_BOTTOM, crop.bottom.coerceAtLeast(0))
-            .putInt(KEY_CROP_LEFT, crop.left.coerceAtLeast(0))
-            .putInt(KEY_CROP_RIGHT, crop.right.coerceAtLeast(0))
-            .apply()
-    }
-
     fun getBackgroundColor(context: Context): Int =
         prefs(context).getInt(KEY_BG_COLOR, DEFAULT_BG_COLOR)
 
@@ -75,6 +55,61 @@ object WidgetSettings {
     fun setUpdateIntervalMinutes(context: Context, minutes: Long) {
         prefs(context).edit()
             .putLong(KEY_UPDATE_INTERVAL, minutes.coerceAtLeast(MIN_UPDATE_INTERVAL_MINUTES))
+            .apply()
+    }
+
+    // --- Обрезка исходной картинки (пиксели) ---
+
+    fun getCropTop(context: Context): Int =
+        prefs(context).getInt(KEY_CROP_TOP, 0)
+
+    fun getCropBottom(context: Context): Int =
+        prefs(context).getInt(KEY_CROP_BOTTOM, 0)
+
+    fun getCropLeft(context: Context): Int =
+        prefs(context).getInt(KEY_CROP_LEFT, 0)
+
+    fun getCropRight(context: Context): Int =
+        prefs(context).getInt(KEY_CROP_RIGHT, 0)
+
+    fun setCrop(context: Context, top: Int, bottom: Int, left: Int, right: Int) {
+        prefs(context).edit()
+            .putInt(KEY_CROP_TOP, top)
+            .putInt(KEY_CROP_BOTTOM, bottom)
+            .putInt(KEY_CROP_LEFT, left)
+            .putInt(KEY_CROP_RIGHT, right)
+            .apply()
+    }
+
+    // --- Растяжение на весь виджет ---
+
+    fun isStretch(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_STRETCH, DEFAULT_STRETCH)
+
+    fun setStretch(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_STRETCH, value).apply()
+    }
+
+    // --- Размеры: виджет целиком и поле картинки (пиксели) ---
+
+    fun getWidgetWidthPx(context: Context): Int =
+        prefs(context).getInt(KEY_WIDGET_W_PX, -1)
+
+    fun getWidgetHeightPx(context: Context): Int =
+        prefs(context).getInt(KEY_WIDGET_H_PX, -1)
+
+    fun getFrameWidthPx(context: Context): Int =
+        prefs(context).getInt(KEY_FRAME_W_PX, -1)
+
+    fun getFrameHeightPx(context: Context): Int =
+        prefs(context).getInt(KEY_FRAME_H_PX, -1)
+
+    fun setSizesPx(context: Context, widgetW: Int, widgetH: Int, frameW: Int, frameH: Int) {
+        prefs(context).edit()
+            .putInt(KEY_WIDGET_W_PX, widgetW)
+            .putInt(KEY_WIDGET_H_PX, widgetH)
+            .putInt(KEY_FRAME_W_PX, frameW)
+            .putInt(KEY_FRAME_H_PX, frameH)
             .apply()
     }
 }

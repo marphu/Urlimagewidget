@@ -7,17 +7,16 @@
     <string name="label_url">URL изображения</string>
     <string name="hint_url">https://example.com/image.jpg</string>
 
-    <string name="label_scale">Режим отображения</string>
-    <string name="scale_crop">Обрезка (Crop) — заполнить, обрезать края</string>
-    <string name="scale_fit">Вписать (Fit) — сохранить пропорции, фон по краям</string>
-    <string name="scale_stretch">Растянуть (Stretch) — исказить пропорции</string>
-
-    <string name="label_color">Цвет фона (HEX, например #FF000000 или FF0000)</string>
-    <string name="hint_color">#FF000000</string>
-
-    <string name="button_save">Сохранить и обновить виджет</string>
-
     <string name="label_interval">Период обновления</string>
+    <string-array name="interval_entries">
+        <item>@string/interval_15</item>
+        <item>@string/interval_30</item>
+        <item>@string/interval_60</item>
+        <item>@string/interval_180</item>
+        <item>@string/interval_360</item>
+        <item>@string/interval_720</item>
+        <item>@string/interval_1440</item>
+    </string-array>
     <string name="interval_15">Каждые 15 минут</string>
     <string name="interval_30">Каждые 30 минут</string>
     <string name="interval_60">Каждый час</string>
@@ -25,4 +24,20 @@
     <string name="interval_360">Каждые 6 часов</string>
     <string name="interval_720">Каждые 12 часов</string>
     <string name="interval_1440">Раз в сутки</string>
+
+    <string name="label_crop">Обрезка исходной картинки, пикселей</string>
+    <string name="crop_top">Сверху</string>
+    <string name="crop_bottom">Снизу</string>
+    <string name="crop_left">Слева</string>
+    <string name="crop_right">Справа</string>
+
+    <string name="label_stretch">Растянуть картинку на весь виджет</string>
+
+    <string name="label_color">Цвет фона (HEX, например #FF000000 или FF0000)</string>
+    <string name="hint_color">#FF000000</string>
+
+    <string name="size_unknown">Размер станет известен после первого обновления виджета</string>
+    <string name="size_format">Виджет: %1$d × %2$d px · поле картинки: %3$d × %4$d px</string>
+
+    <string name="button_save">Сохранить и обновить виджет</string>
 </resources>

@@ -2,17 +2,20 @@ package ru.zhjwrbq.widgetimage
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.RadioGroup
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -22,13 +25,14 @@ import kotlin.math.roundToInt
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var urlInput: EditText
+    private lateinit var intervalSpinner: Spinner
     private lateinit var cropTopInput: EditText
     private lateinit var cropBottomInput: EditText
     private lateinit var cropLeftInput: EditText
     private lateinit var cropRightInput: EditText
-    private lateinit var intervalGroup: RadioGroup
+    private lateinit var stretchCheck: CheckBox
     private lateinit var colorInput: EditText
-    private lateinit var sizeDisplay: TextView
+    private lateinit var sizeLabel: TextView
     private lateinit var preview: ImageView
     private lateinit var previewContainer: FrameLayout
 
@@ -56,65 +60,74 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         urlInput = findViewById(R.id.url_input)
+        intervalSpinner = findViewById(R.id.interval_spinner)
         cropTopInput = findViewById(R.id.crop_top_input)
         cropBottomInput = findViewById(R.id.crop_bottom_input)
         cropLeftInput = findViewById(R.id.crop_left_input)
         cropRightInput = findViewById(R.id.crop_right_input)
-        intervalGroup = findViewById(R.id.interval_group)
+        stretchCheck = findViewById(R.id.stretch_check)
         colorInput = findViewById(R.id.color_input)
-        sizeDisplay = findViewById(R.id.size_display)
+        sizeLabel = findViewById(R.id.size_label)
         preview = findViewById(R.id.preview_image)
         previewContainer = findViewById(R.id.preview_container)
 
         // Загружаем текущие настройки в UI
         urlInput.setText(WidgetSettings.getUrl(this))
         colorInput.setText(formatColor(WidgetSettings.getBackgroundColor(this)))
-        val savedCrop = WidgetSettings.getCropValues(this)
-        cropTopInput.setText(savedCrop.top.toString())
-        cropBottomInput.setText(savedCrop.bottom.toString())
-        cropLeftInput.setText(savedCrop.left.toString())
-        cropRightInput.setText(savedCrop.right.toString())
-        intervalGroup.check(idForInterval(WidgetSettings.getUpdateIntervalMinutes(this)))
+
+        val intervals = longArrayOf(15, 30, 60, 180, 360, 720, 1440)
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            resources.getStringArray(R.array.interval_entries)
+        )
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        intervalSpinner.adapter = adapter
+        intervalSpinner.setSelection(
+            intervals.indexOf(WidgetSettings.getUpdateIntervalMinutes(this)).coerceAtLeast(0)
+        )
+
+        cropTopInput.setText(WidgetSettings.getCropTop(this).toString())
+        cropBottomInput.setText(WidgetSettings.getCropBottom(this).toString())
+        cropLeftInput.setText(WidgetSettings.getCropLeft(this).toString())
+        cropRightInput.setText(WidgetSettings.getCropRight(this).toString())
+        stretchCheck.isChecked = WidgetSettings.isStretch(this)
 
         // Автообновление превью при любом изменении (с небольшой задержкой)
         urlInput.addTextChangedListener(simpleWatcher { schedulePreview() })
         colorInput.addTextChangedListener(simpleWatcher { schedulePreview() })
-        listOf(cropTopInput, cropBottomInput, cropLeftInput, cropRightInput)
-            .forEach { it.addTextChangedListener(simpleWatcher { schedulePreview() }) }
+        cropTopInput.addTextChangedListener(simpleWatcher { schedulePreview() })
+        cropBottomInput.addTextChangedListener(simpleWatcher { schedulePreview() })
+        cropLeftInput.addTextChangedListener(simpleWatcher { schedulePreview() })
+        cropRightInput.addTextChangedListener(simpleWatcher { schedulePreview() })
+        stretchCheck.setOnCheckedChangeListener { _, _ -> schedulePreview() }
+        intervalSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {}
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
 
         findViewById<Button>(R.id.save_button).setOnClickListener { saveAndApply() }
 
-        updateSizeDisplay()
         schedulePreview()
     }
 
     override fun onResume() {
         super.onResume()
-        // Размер виджета мог измениться, пока настройки были закрыты
-        updateSizeDisplay()
+        // Размеры сохраняются провайдером при каждом обновлении виджета
+        updateSizeLabel()
     }
 
-    private fun idForInterval(minutes: Long): Int =
-        when (minutes) {
-            15L -> R.id.interval_15
-            30L -> R.id.interval_30
-            60L -> R.id.interval_60
-            180L -> R.id.interval_180
-            360L -> R.id.interval_360
-            720L -> R.id.interval_720
-            else -> R.id.interval_1440
+    private fun updateSizeLabel() {
+        val widgetW = WidgetSettings.getWidgetWidthPx(this)
+        val widgetH = WidgetSettings.getWidgetHeightPx(this)
+        val frameW = WidgetSettings.getFrameWidthPx(this)
+        val frameH = WidgetSettings.getFrameHeightPx(this)
+        sizeLabel.text = if (widgetW > 0 && widgetH > 0 && frameW > 0 && frameH > 0) {
+            getString(R.string.size_format, widgetW, widgetH, frameW, frameH)
+        } else {
+            getString(R.string.size_unknown)
         }
-
-    private fun getSelectedIntervalMinutes(): Long =
-        when (intervalGroup.checkedRadioButtonId) {
-            R.id.interval_15 -> 15L
-            R.id.interval_30 -> 30L
-            R.id.interval_60 -> 60L
-            R.id.interval_180 -> 180L
-            R.id.interval_360 -> 360L
-            R.id.interval_720 -> 720L
-            else -> 1440L
-        }
+    }
 
     private fun simpleWatcher(after: () -> Unit): TextWatcher =
         object : TextWatcher {
@@ -123,30 +136,8 @@ class SettingsActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = after()
         }
 
-    private fun EditText.cropValue(): Int =
-        text.toString().trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
-
-    private fun currentCrop(): CropValues = CropValues(
-        top = cropTopInput.cropValue(),
-        bottom = cropBottomInput.cropValue(),
-        left = cropLeftInput.cropValue(),
-        right = cropRightInput.cropValue()
-    )
-
-    /** Показывает текущий размер поля картинки виджета (px и dp). */
-    private fun updateSizeDisplay() {
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
-            sizeDisplay.text = "Размер поля картинки: неизвестен (откройте настройки через виджет)"
-            return
-        }
-        val awm = AppWidgetManager.getInstance(this)
-        val (w, h) = MyWidgetProvider.widgetFrameSizePx(this, awm, appWidgetId)
-        val density = resources.displayMetrics.density
-        sizeDisplay.text = String.format(
-            "Размер поля картинки: %d×%d px (%d×%d dp)",
-            w, h, (w / density).roundToInt(), (h / density).roundToInt()
-        )
-    }
+    private fun parseCrop(input: EditText): Int =
+        input.text.toString().trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
 
     private fun schedulePreview() {
         previewHandler.removeCallbacks(previewRunnable)
@@ -157,24 +148,50 @@ class SettingsActivity : AppCompatActivity() {
         val url = urlInput.text.toString().trim()
         if (url.isEmpty()) return
 
-        val frameW = preview.width
-        val frameH = preview.height
-        if (frameW <= 0 || frameH <= 0) {
-            // preview ещё не разметлен — повторим после следующего прохода layout
-            preview.post { updatePreview() }
+        val bgColor = parseColor(colorInput.text.toString())
+        previewContainer.setBackgroundColor(bgColor)
+
+        // Размер рамки — тот же, что использует виджет (сохранён провайдером).
+        // Тогда превью и виджет выглядят одинаково: один конвейер, одни пропорции.
+        val frameW = WidgetSettings.getFrameWidthPx(this)
+        val frameH = WidgetSettings.getFrameHeightPx(this)
+        if (frameW <= 0 || frameH <= 0) return // виджет ещё ни разу не обновлялся
+
+        val containerW = previewContainer.width
+        val containerH = previewContainer.height
+        if (containerW == 0 || containerH == 0) {
+            previewContainer.post { schedulePreview() }
             return
         }
 
-        val bgColor = parseColor(colorInput.text.toString())
-        previewContainer.setBackgroundColor(bgColor)
-        preview.setBackgroundColor(bgColor)
+        // Вписываем рамку с пропорциями поля виджета в область превью
+        val aspect = frameW.toFloat() / frameH
+        var pw = containerW
+        var ph = (pw / aspect).roundToInt()
+        if (ph > containerH) {
+            ph = containerH
+            pw = (ph * aspect).roundToInt()
+        }
+        preview.layoutParams = preview.layoutParams.apply {
+            width = pw
+            height = ph
+        }
+        preview.requestLayout()
 
-        // Превью прогоняем через тот же конвейер, что и виджет:
-        // обрезка -> вписать с фоном -> растянуть до размера поля превью
         Glide.with(this)
             .asBitmap()
             .load(url)
-            .transform(ImageProcessor.transformation(currentCrop(), frameW, frameH, bgColor))
+            .transform(
+                ImageProcessor.transformation(
+                    parseCrop(cropTopInput),
+                    parseCrop(cropBottomInput),
+                    parseCrop(cropLeftInput),
+                    parseCrop(cropRightInput),
+                    pw, ph,
+                    bgColor,
+                    stretchCheck.isChecked
+                )
+            )
             .into(preview)
     }
 
@@ -187,8 +204,17 @@ class SettingsActivity : AppCompatActivity() {
 
         WidgetSettings.setUrl(this, url)
         WidgetSettings.setBackgroundColor(this, parseColor(colorInput.text.toString()))
-        WidgetSettings.setCropValues(this, currentCrop())
-        WidgetSettings.setUpdateIntervalMinutes(this, getSelectedIntervalMinutes())
+        WidgetSettings.setCrop(
+            this,
+            parseCrop(cropTopInput),
+            parseCrop(cropBottomInput),
+            parseCrop(cropLeftInput),
+            parseCrop(cropRightInput)
+        )
+        WidgetSettings.setStretch(this, stretchCheck.isChecked)
+
+        val intervals = longArrayOf(15, 30, 60, 180, 360, 720, 1440)
+        WidgetSettings.setUpdateIntervalMinutes(this, intervals[intervalSpinner.selectedItemPosition])
 
         MyWidgetProvider.refreshAllWidgets(this)
         MyWidgetProvider.schedulePeriodicUpdate(this)

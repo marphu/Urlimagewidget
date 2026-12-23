@@ -30,66 +30,21 @@
             android:text="@string/label_interval"
             android:textStyle="bold" />
 
-        <RadioGroup
-            android:id="@+id/interval_group"
+        <Spinner
+            android:id="@+id/interval_spinner"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <RadioButton
-                android:id="@+id/interval_15"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/interval_15" />
-
-            <RadioButton
-                android:id="@+id/interval_30"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/interval_30" />
-
-            <RadioButton
-                android:id="@+id/interval_60"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/interval_60" />
-
-            <RadioButton
-                android:id="@+id/interval_180"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/interval_180" />
-
-            <RadioButton
-                android:id="@+id/interval_360"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/interval_360" />
-
-            <RadioButton
-                android:id="@+id/interval_720"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/interval_720" />
-
-            <RadioButton
-                android:id="@+id/interval_1440"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/interval_1440" />
-        </RadioGroup>
+            android:layout_height="wrap_content" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Обрезка исходной картинки, пикселей (0 — без обрезки)"
+            android:text="@string/label_crop"
             android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <EditText
@@ -97,27 +52,27 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginEnd="6dp"
                 android:inputType="number"
-                android:hint="Сверху"
-                android:autofillHints="" />
+                android:hint="@string/crop_top" />
 
             <EditText
                 android:id="@+id/crop_bottom_input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginEnd="6dp"
                 android:inputType="number"
-                android:hint="Снизу"
-                android:autofillHints="" />
+                android:hint="@string/crop_bottom" />
 
             <EditText
                 android:id="@+id/crop_left_input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:layout_marginEnd="6dp"
                 android:inputType="number"
-                android:hint="Слева"
-                android:autofillHints="" />
+                android:hint="@string/crop_left" />
 
             <EditText
                 android:id="@+id/crop_right_input"
@@ -125,16 +80,16 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:inputType="number"
-                android:hint="Справа"
-                android:autofillHints="" />
+                android:hint="@string/crop_right" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/size_display"
+        <CheckBox
+            android:id="@+id/stretch_check"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Размер поля картинки: —" />
+            android:layout_marginTop="8dp"
+            android:checked="true"
+            android:text="@string/label_stretch" />
 
         <TextView
             android:layout_width="match_parent"
@@ -151,6 +106,14 @@
             android:hint="@string/hint_color"
             android:autofillHints="" />
 
+        <TextView
+            android:id="@+id/size_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textIsSelectable="true"
+            android:text="@string/size_unknown" />
+
         <FrameLayout
             android:id="@+id/preview_container"
             android:layout_width="match_parent"
@@ -161,7 +124,7 @@
                 android:id="@+id/preview_image"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:scaleType="fitCenter"
+                android:scaleType="fitXY"
                 android:contentDescription="@string/preview_desc" />
         </FrameLayout>
 

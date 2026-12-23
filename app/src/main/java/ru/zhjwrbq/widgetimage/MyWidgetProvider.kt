@@ -10,7 +10,9 @@ import android.os.Bundle
 import android.widget.RemoteViews
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.bumptech.glide.Glide
@@ -35,69 +37,93 @@ class MyWidgetProvider : AppWidgetProvider() {
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
-        newOptions: Bundle?
+        newOptions: Bundle
     ) {
-        // Пользователь растянул виджет — пересчитываем рамку и перерисовываем картинку
-        updateWidget(context, appWidgetManager, appWidgetId)
+        // Размер виджета изменился (пользователь растянул его на экране) —
+        // пересчитываем рамку и перерисовываем картинку под новый размер
+        enqueueSingleUpdate(context, appWidgetId)
     }
 
     companion object {
 
         /**
-         * Текущий размер поля картинки в пикселях. ImageView занимает весь
-         * контейнер виджета, поэтому это размер виджета, переведённый в px.
-         * Система отдаёт размеры в dp: MIN_WIDTH и MAX_HEIGHT соответствуют
-         * размеру виджета в портретной ориентации.
+         * Размеры в пикселях: [0] и [1] — виджет целиком,
+         * [2] и [3] — поле картинки (виджет минус margins лончера).
          */
-        fun widgetFrameSizePx(
-            context: Context,
-            appWidgetManager: AppWidgetManager,
-            widgetId: Int
-        ): Pair<Int, Int> {
+        fun computeSizePx(context: Context, widgetId: Int): IntArray {
+            val manager = AppWidgetManager.getInstance(context)
+            val opts = manager.getAppWidgetOptions(widgetId)
             val density = context.resources.displayMetrics.density
-            val opts = appWidgetManager.getAppWidgetOptions(widgetId)
-            var wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            var hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-            if (wDp <= 0 || hDp <= 0) {
-                // Опций ещё нет (например, configure-режим) — берём минимум из метаданных
-                appWidgetManager.getAppWidgetInfo(widgetId)?.let { info ->
-                    if (wDp <= 0) wDp = info.minWidth
-                    if (hDp <= 0) hDp = info.minHeight
-                }
+
+            // Портретная ориентация: ширина — MIN_WIDTH, высота — MAX_HEIGHT (в dp)
+            val minW = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            val maxH = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+
+            val widgetW: Int
+            val widgetH: Int
+            if (minW > 0 && maxH > 0) {
+                widgetW = (minW * density).roundToInt()
+                widgetH = (maxH * density).roundToInt()
+            } else {
+                // Опций ещё нет (виджет не привязан) — ориентируемся на дефолт из widget_info (110dp)
+                val d = (110 * density).roundToInt()
+                widgetW = d
+                widgetH = d
             }
-            return Pair(
-                (wDp * density).roundToInt().coerceAtLeast(1),
-                (hDp * density).roundToInt().coerceAtLeast(1)
-            )
+
+            val marginPx = (WidgetSettings.WIDGET_MARGIN_DP * density).roundToInt()
+            val frameW = (widgetW - 2 * marginPx).coerceAtLeast(1)
+            val frameH = (widgetH - 2 * marginPx).coerceAtLeast(1)
+
+            WidgetSettings.setSizesPx(context, widgetW, widgetH, frameW, frameH)
+            return intArrayOf(widgetW, widgetH, frameW, frameH)
         }
 
+        private fun buildViews(context: Context, widgetId: Int, bgColor: Int): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_layout)
+            views.setInt(R.id.widget_image, "setBackgroundColor", bgColor)
+            views.setInt(R.id.widget_container, "setBackgroundColor", bgColor)
+
+            // Тап по виджету — разовое обновление картинки.
+            // Система вызывает onUpdate по стандартному ACTION_APPWIDGET_UPDATE,
+            // отдельный action в манифесте не нужен.
+            val tapIntent = Intent(context, MyWidgetProvider::class.java).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+            }
+            views.setOnClickPendingIntent(
+                R.id.widget_container,
+                PendingIntent.getBroadcast(
+                    context,
+                    widgetId, // requestCode по widgetId: несколько виджетов обновляются независимо
+                    tapIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            return views
+        }
+
+        private fun pipelineTransform(context: Context, frameW: Int, frameH: Int, bgColor: Int) =
+            ImageProcessor.transformation(
+                WidgetSettings.getCropTop(context),
+                WidgetSettings.getCropBottom(context),
+                WidgetSettings.getCropLeft(context),
+                WidgetSettings.getCropRight(context),
+                frameW, frameH,
+                bgColor,
+                WidgetSettings.isStretch(context)
+            )
+
+        /** Асинхронное обновление (Glide сам выведет картинку в RemoteViews). */
         fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
             widgetId: Int
         ) {
-            val views = RemoteViews(context.packageName, R.layout.widget_layout)
-
-            // Цвет фона для случая, когда картинка не полностью заполняет область
+            val sizes = computeSizePx(context, widgetId)
             val bgColor = WidgetSettings.getBackgroundColor(context)
-            views.setInt(R.id.widget_image, "setBackgroundColor", bgColor)
-            views.setInt(R.id.widget_container, "setBackgroundColor", bgColor)
+            val views = buildViews(context, widgetId, bgColor)
 
-            val url = WidgetSettings.getUrl(context)
-
-            // --- НАЧАЛО: Обработчик клика для открытия настроек ---
-            val intent = Intent(context, SettingsActivity::class.java)
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                0,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
-            // --- КОНЕЦ ---
-
-            // AppWidgetTarget сам обновит RemoteViews после загрузки картинки
             val target = AppWidgetTarget(
                 context.applicationContext,
                 R.id.widget_image,
@@ -105,15 +131,61 @@ class MyWidgetProvider : AppWidgetProvider() {
                 widgetId
             )
 
-            // Размер рамки в пикселях + конвейер: обрезка -> вписать с фоном -> растянуть
-            val (frameW, frameH) = widgetFrameSizePx(context, appWidgetManager, widgetId)
-            val crop = WidgetSettings.getCropValues(context)
-
             Glide.with(context.applicationContext)
                 .asBitmap()
-                .load(url)
-                .transform(ImageProcessor.transformation(crop, frameW, frameH, bgColor))
+                .load(WidgetSettings.getUrl(context))
+                .transform(pipelineTransform(context, sizes[2], sizes[3], bgColor))
                 .into(target)
+        }
+
+        /**
+         * Синхронное обновление одного виджета — используется воркером,
+         * чтобы загрузка не обрывалась вместе с завершением doWork().
+         */
+        fun updateWidgetSync(context: Context, widgetId: Int) {
+            val manager = AppWidgetManager.getInstance(context)
+            val sizes = computeSizePx(context, widgetId)
+            val bgColor = WidgetSettings.getBackgroundColor(context)
+            val views = buildViews(context, widgetId, bgColor)
+
+            val bitmap = try {
+                Glide.with(context.applicationContext)
+                    .asBitmap()
+                    .load(WidgetSettings.getUrl(context))
+                    .transform(pipelineTransform(context, sizes[2], sizes[3], bgColor))
+                    .submit()
+                    .get()
+            } catch (e: Exception) {
+                null // сеть недоступна или картинка битая — оставляем прошлый вид
+            }
+
+            if (bitmap != null) {
+                views.setImageViewBitmap(R.id.widget_image, bitmap)
+            }
+            manager.updateAppWidget(widgetId, views)
+        }
+
+        /** Синхронно обновить все экземпляры виджета (вызывается из воркера). */
+        fun updateAllSync(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val component = ComponentName(context, MyWidgetProvider::class.java)
+            manager.getAppWidgetIds(component).forEach { widgetId ->
+                updateWidgetSync(context, widgetId)
+            }
+        }
+
+        /** Разовое обновление одного виджета через воркер (по тапу или смене размера). */
+        fun enqueueSingleUpdate(context: Context, widgetId: Int) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "widget_single_update_$widgetId",
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<WidgetUpdateWorker>()
+                    .setConstraints(constraints)
+                    .build()
+            )
         }
 
         fun schedulePeriodicUpdate(context: Context) {
