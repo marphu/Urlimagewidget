@@ -16,6 +16,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.target.AppWidgetTarget
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
@@ -135,6 +136,8 @@ class MyWidgetProvider : AppWidgetProvider() {
                 .asBitmap()
                 .load(WidgetSettings.getUrl(context))
                 .transform(pipelineTransform(context, sizes[2], sizes[3], bgColor))
+                .diskCacheStrategy(DiskCacheStrategy.NONE) // без кэша: URL может отдавать новую картинку
+                .skipMemoryCache(true)
                 .into(target)
         }
 
@@ -153,6 +156,8 @@ class MyWidgetProvider : AppWidgetProvider() {
                     .asBitmap()
                     .load(WidgetSettings.getUrl(context))
                     .transform(pipelineTransform(context, sizes[2], sizes[3], bgColor))
+                    .diskCacheStrategy(DiskCacheStrategy.NONE) // без кэша: URL может отдавать новую картинку
+                    .skipMemoryCache(true)
                     .submit()
                     .get()
             } catch (e: Exception) {
@@ -201,9 +206,18 @@ class MyWidgetProvider : AppWidgetProvider() {
                 .setConstraints(constraints)
                 .build()
 
+            // KEEP, если интервал не менялся: тапы и сохранения настроек не сбрасывают таймер.
+            // REPLACE — только когда интервал действительно изменился.
+            val policy =
+                if (WidgetSettings.getScheduledIntervalMinutes(context) == intervalMinutes)
+                    ExistingPeriodicWorkPolicy.KEEP
+                else
+                    ExistingPeriodicWorkPolicy.REPLACE
+            WidgetSettings.setScheduledIntervalMinutes(context, intervalMinutes)
+
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 "widget_image_update",
-                ExistingPeriodicWorkPolicy.REPLACE, // REPLACE, а не KEEP: иначе новая периодичность не применится
+                policy,
                 request
             )
         }

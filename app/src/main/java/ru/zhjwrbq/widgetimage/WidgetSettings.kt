@@ -11,6 +11,7 @@ object WidgetSettings {
     private const val KEY_URL = "url"
     private const val KEY_BG_COLOR = "bg_color"
     private const val KEY_UPDATE_INTERVAL = "update_interval_minutes"
+    private const val KEY_SCHEDULED_INTERVAL = "scheduled_interval_minutes"
     private const val KEY_CROP_TOP = "crop_top"
     private const val KEY_CROP_BOTTOM = "crop_bottom"
     private const val KEY_CROP_LEFT = "crop_left"
@@ -56,6 +57,14 @@ object WidgetSettings {
         prefs(context).edit()
             .putLong(KEY_UPDATE_INTERVAL, minutes.coerceAtLeast(MIN_UPDATE_INTERVAL_MINUTES))
             .apply()
+    }
+
+    /** Интервал, с которым периодическая задача запланирована сейчас (0 — ещё не планировалась). */
+    fun getScheduledIntervalMinutes(context: Context): Long =
+        prefs(context).getLong(KEY_SCHEDULED_INTERVAL, 0L)
+
+    fun setScheduledIntervalMinutes(context: Context, minutes: Long) {
+        prefs(context).edit().putLong(KEY_SCHEDULED_INTERVAL, minutes).apply()
     }
 
     // --- Обрезка исходной картинки (пиксели) ---

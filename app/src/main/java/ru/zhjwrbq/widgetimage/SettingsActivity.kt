@@ -192,6 +192,8 @@ class SettingsActivity : AppCompatActivity() {
                     stretchCheck.isChecked
                 )
             )
+            .diskCacheStrategy(DiskCacheStrategy.NONE) // без кэша: URL может отдавать новую картинку
+            .skipMemoryCache(true)
             .into(preview)
     }
 
