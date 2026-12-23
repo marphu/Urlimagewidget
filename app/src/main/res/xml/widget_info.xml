@@ -7,4 +7,5 @@
     android:configure="ru.zhjwrbq.widgetimage.SettingsActivity"
     android:widgetFeatures="reconfigurable"
     android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />
