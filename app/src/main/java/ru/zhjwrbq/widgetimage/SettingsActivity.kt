@@ -1,5 +1,6 @@
 package ru.zhjwrbq.widgetimage
 
+import com.bumptech.glide.load.engine.DiskCacheStrategy
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
